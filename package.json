@@ -18,6 +18,7 @@
     "seed:telco": "medusa exec ./src/scripts/seed-telco.ts",
     "seed:telco-collections": "medusa exec ./src/scripts/seed-telco-collections.ts",
     "seed:inventory": "medusa exec ./src/scripts/seed-inventory.ts",
+    "seed:telco-bundles": "medusa exec ./src/scripts/seed-telco-bundles.ts",
     "add-product-images": "medusa exec ./src/scripts/add-product-images.ts",
     "start": "medusa start",
     "dev": "medusa develop",
