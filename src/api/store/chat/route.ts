@@ -17,22 +17,56 @@ type ChatRequest = {
   message: string;
 };
 
-// Helper to get or create cart from session
-async function getOrCreateCart(req: MedusaRequest): Promise<string> {
-  // Check if cart exists in session
-  if (req.session.cartId) {
-    // Verify cart still exists in database
+// Helper to get or create cart - reads from cookies (_medusa_cart_id)
+async function getOrCreateCart(
+  req: MedusaRequest,
+  res: MedusaResponse
+): Promise<string> {
+  // Extract cart ID from cookie (_medusa_cart_id is the standard Medusa cookie name)
+  const cookieCartId = req.cookies?._medusa_cart_id;
+
+  console.log("🔍 Cart resolution:", {
+    cookieCartId,
+    sessionCartId: req.session?.cartId,
+  });
+
+  // Priority 1: Use cart ID from cookie (_medusa_cart_id)
+  if (cookieCartId) {
     try {
       const cartModuleService = req.scope.resolve(Modules.CART);
-      await cartModuleService.retrieveCart(req.session.cartId);
-      return req.session.cartId;
+      await cartModuleService.retrieveCart(cookieCartId);
+      console.log("✅ Using cart from cookie:", cookieCartId);
+      // Sync session with cookie
+      if (req.session) {
+        req.session.cartId = cookieCartId;
+      }
+      return cookieCartId;
     } catch (error) {
-      // Cart no longer exists, create new one
-      console.log("Cart not found, creating new one");
+      console.log("⚠️  Cookie cart ID not found in database, will create new one");
     }
   }
 
-  // Get the first region (default region)
+  // Priority 2: Check if cart exists in session (fallback)
+  if (req.session?.cartId) {
+    try {
+      const cartModuleService = req.scope.resolve(Modules.CART);
+      await cartModuleService.retrieveCart(req.session.cartId);
+      console.log("✅ Using cart from session:", req.session.cartId);
+      // Set cookie to sync with session
+      res.cookie("_medusa_cart_id", req.session.cartId, {
+        maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
+        httpOnly: true,
+        sameSite: "lax",
+      });
+      return req.session.cartId;
+    } catch (error) {
+      console.log("⚠️  Session cart not found in database");
+    }
+  }
+
+  // Priority 3: Create new cart (backup - normally frontend creates cart)
+  console.log("ℹ️  Creating new cart as fallback");
+
   const regionModuleService = req.scope.resolve(Modules.REGION);
   const [regions] = await regionModuleService.listAndCountRegions({}, { take: 1 });
 
@@ -42,7 +76,6 @@ async function getOrCreateCart(req: MedusaRequest): Promise<string> {
 
   const region = regions[0];
 
-  // Create new cart with region
   const { result } = await createCartWorkflow(req.scope).run({
     input: {
       region_id: region.id,
@@ -50,8 +83,18 @@ async function getOrCreateCart(req: MedusaRequest): Promise<string> {
     },
   });
 
+  // Set cookie for frontend
+  res.cookie("_medusa_cart_id", result.id, {
+    maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
+    httpOnly: true,
+    sameSite: "lax",
+  });
+
   // Store in session
-  req.session.cartId = result.id;
+  if (req.session) {
+    req.session.cartId = result.id;
+  }
+  console.log("✨ Created new cart and set cookie:", result.id);
 
   return result.id;
 }
@@ -59,7 +102,7 @@ async function getOrCreateCart(req: MedusaRequest): Promise<string> {
 // GET endpoint to check session status
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   try {
-    const cartId = await getOrCreateCart(req);
+    const cartId = await getOrCreateCart(req, res);
     const cartModuleService = req.scope.resolve(Modules.CART);
     const cart = await cartModuleService.retrieveCart(cartId, {
       relations: ["items"],
@@ -72,7 +115,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
     return res.json({
       session_active: true,
-      cart_id: cartId,
+      cartId: cartId,
       items_count: cart.items?.length || 0,
       conversation_messages: req.session.conversationHistory.length,
     });
@@ -90,14 +133,18 @@ export async function POST(
   try {
     const { message } = req.body;
 
+    console.log("Message received:", message);
+
     if (!message) {
       return res.status(400).json({
         error: "Message is required",
       });
     }
 
-    // Get or create cart from session (happens on every request)
-    const cartId = await getOrCreateCart(req);
+    // Get or create cart - reads from _medusa_cart_id cookie
+    const cartId = await getOrCreateCart(req, res);
+
+    console.log("Using cart ID:", cartId);
 
     // Get conversation history from session
     if (!req.session.conversationHistory) {
@@ -142,89 +189,80 @@ When helping customers, be friendly and concise. Always confirm actions you take
     let finalResponse = "";
 
     while (response.stop_reason === "tool_use") {
-      const toolUseBlock = response.content.find(
+      // Get ALL tool use blocks (Claude may call multiple tools in parallel)
+      const toolUseBlocks = response.content.filter(
         (block): block is Anthropic.ToolUseBlock => block.type === "tool_use"
       );
 
-      if (!toolUseBlock) break;
+      if (toolUseBlocks.length === 0) break;
 
-      // Execute the tool
-      try {
-        // MCP Client responsibility: Inject cartId into cart-related tools
-        const toolInput = { ...(toolUseBlock.input as Record<string, any>) };
-        const cartTools = [
-          "list_cart_products",
-          "add_to_cart",
-          "update_cart_item",
-          "remove_from_cart",
-          "process_cart",
-        ];
+      console.log(`Processing ${toolUseBlocks.length} tool call(s)`);
 
-        if (cartTools.includes(toolUseBlock.name)) {
-          // Always inject the session cart ID - MCP Client enforces this
-          toolInput.cartId = cartId;
+      // Execute all tools in parallel
+      const toolResults = await Promise.allSettled(
+        toolUseBlocks.map(async (toolUseBlock) => {
+          // MCP Client responsibility: Inject cartId into cart-related tools
+          const toolInput = { ...(toolUseBlock.input as Record<string, any>) };
+          const cartTools = [
+            "list_cart_products",
+            "add_to_cart",
+            "update_cart_item",
+            "remove_from_cart",
+            "process_cart",
+          ];
+
+          if (cartTools.includes(toolUseBlock.name)) {
+            // Always inject the session cart ID - MCP Client enforces this
+            toolInput.cartId = cartId;
+          }
+
+          return {
+            toolUseId: toolUseBlock.id,
+            result: await executeTool(toolUseBlock.name, toolInput, req.scope),
+          };
+        })
+      );
+
+      // Add assistant message with tool uses
+      messages.push({
+        role: "assistant",
+        content: response.content,
+      });
+
+      // Add tool results for ALL tools
+      const toolResultContent = toolResults.map((result, index) => {
+        if (result.status === "fulfilled") {
+          return {
+            type: "tool_result" as const,
+            tool_use_id: result.value.toolUseId,
+            content: JSON.stringify(result.value.result),
+          };
+        } else {
+          // Handle failed tool execution
+          return {
+            type: "tool_result" as const,
+            tool_use_id: toolUseBlocks[index].id,
+            content: JSON.stringify({
+              error: result.reason instanceof Error ? result.reason.message : "Unknown error",
+            }),
+            is_error: true,
+          };
         }
+      });
 
-        const toolResult = await executeTool(
-          toolUseBlock.name,
-          toolInput,
-          req.scope
-        );
+      messages.push({
+        role: "user",
+        content: toolResultContent,
+      });
 
-        // Continue conversation with tool result
-        messages.push({
-          role: "assistant",
-          content: response.content,
-        });
-
-        messages.push({
-          role: "user",
-          content: [
-            {
-              type: "tool_result",
-              tool_use_id: toolUseBlock.id,
-              content: JSON.stringify(toolResult),
-            },
-          ],
-        });
-
-        // Get next response from Claude
-        response = await anthropic.messages.create({
-          model,
-          max_tokens: 1024,
-          system: systemPrompt,
-          messages,
-          tools: toolDefinitions,
-        });
-      } catch (error) {
-        // Send error back to Claude
-        messages.push({
-          role: "assistant",
-          content: response.content,
-        });
-
-        messages.push({
-          role: "user",
-          content: [
-            {
-              type: "tool_result",
-              tool_use_id: toolUseBlock.id,
-              content: JSON.stringify({
-                error: error instanceof Error ? error.message : "Unknown error",
-              }),
-              is_error: true,
-            },
-          ],
-        });
-
-        response = await anthropic.messages.create({
-          model,
-          max_tokens: 1024,
-          system: systemPrompt,
-          messages,
-          tools: toolDefinitions,
-        });
-      }
+      // Get next response from Claude
+      response = await anthropic.messages.create({
+        model,
+        max_tokens: 1024,
+        system: systemPrompt,
+        messages,
+        tools: toolDefinitions,
+      });
     }
 
     // Extract final text response
@@ -244,6 +282,7 @@ When helping customers, be friendly and concise. Always confirm actions you take
 
     return res.json({
       response: finalResponse,
+      cartId: cartId, // Return cart ID for reference
     });
   } catch (error) {
     console.error("Chat API Error:", error);

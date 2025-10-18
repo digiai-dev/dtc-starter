@@ -261,6 +261,8 @@ export async function executeTool(
     case "add_to_cart": {
       const params = toolSchemas.add_to_cart.parse(toolInput);
 
+      console.log("Adding to cart:", params);
+
       const { result } = await addToCartWorkflow(scope).run({
         input: {
           cart_id: params.cartId,
