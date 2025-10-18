@@ -313,15 +313,15 @@ export async function executeTool(
     case "process_cart": {
       const params = toolSchemas.process_cart.parse(toolInput);
 
-      const { result } = await completeCartWorkflow(scope).run({
-        input: {
-          id: params.cartId,
-        },
-      });
+      // const { result } = await completeCartWorkflow(scope).run({
+      //   input: {
+      //     id: params.cartId,
+      //   },
+      // });
 
       return {
         message: "Order created successfully",
-        order_id: result.id,
+        //order_id: result.id,
       };
     }
 

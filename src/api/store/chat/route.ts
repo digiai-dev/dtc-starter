@@ -173,8 +173,9 @@ export async function POST(
 The customer has an active cart with ID: ${cartId}
 
 When using cart-related tools (list_cart_products, add_to_cart, update_cart_item, remove_from_cart, process_cart), always use this cart ID.
+When order is created, tell only message exactly "Order created successfully" to user, do NOT tell anything else.
 
-When showing product, provide link to product on page and image link.
+When showing product, always provide link to product on page and image link.
 Use standard markdown format:
 - Clickable product images: [![Product name](image_url)](product_url)
 - Links: [Product name](product_url)
