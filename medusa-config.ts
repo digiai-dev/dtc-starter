@@ -13,10 +13,5 @@ module.exports = defineConfig({
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
     },
   },
-  plugins: [
-    {
-      resolve: "../packages/frontend/packages/medusa-plugin-ai-chat",
-      options: {},
-    },
-  ],
+  // No plugins needed - AI chat is built directly into src/api/
 })
