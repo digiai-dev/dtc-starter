@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { toolDefinitions, executeTool } from "../../../tools";
 import { Modules } from "@medusajs/framework/utils";
 import { createCartWorkflow } from "@medusajs/medusa/core-flows";
+import { textToSpeech } from "../../../services/elevenlabs";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -280,9 +281,25 @@ When helping customers, be friendly and concise. Always confirm actions you take
       { role: "assistant" as const, content: finalResponse }
     );
 
+    // Check if voice response is requested
+    const voiceEnabled = req.query?.voice === "true";
+    let audioFileName: string | undefined;
+
+    if (voiceEnabled && finalResponse) {
+      try {
+        console.log("Generating voice response...");
+        audioFileName = await textToSpeech(finalResponse);
+        console.log("Voice response generated:", audioFileName);
+      } catch (error) {
+        console.error("Failed to generate voice response:", error);
+        // Don't fail the request if TTS fails, just omit audioUrl
+      }
+    }
+
     return res.json({
       response: finalResponse,
-      cartId: cartId, // Return cart ID for reference
+      cartId: cartId,
+      audioFileName: audioFileName, // Return just the filename, frontend constructs URL
     });
   } catch (error) {
     console.error("Chat API Error:", error);

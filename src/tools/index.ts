@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { Modules } from "@medusajs/framework/utils";
 import {
-  createCartWorkflow,
   addToCartWorkflow,
   updateLineItemInCartWorkflow,
   deleteLineItemsWorkflow,
@@ -14,10 +13,6 @@ export const toolSchemas = {
     search: z.string().optional().describe("Search query for product name"),
     limit: z.number().int().positive().optional().default(10).describe("Max products to return"),
     offset: z.number().int().nonnegative().optional().default(0).describe("Number to skip"),
-  }),
-
-  create_cart: z.object({
-    region_id: z.string().optional().describe("Region ID for the cart"),
   }),
 
   list_cart_products: z.object({
@@ -65,19 +60,6 @@ export const toolDefinitions = [
         offset: {
           type: "number",
           description: "Number of products to skip for pagination (default: 0)",
-        },
-      },
-    },
-  },
-  {
-    name: "create_cart",
-    description: "Create a new shopping cart for the customer. Returns cart ID that should be saved for future operations.",
-    input_schema: {
-      type: "object" as const,
-      properties: {
-        region_id: {
-          type: "string",
-          description: "Optional region ID for the cart",
         },
       },
     },
@@ -219,21 +201,6 @@ export async function executeTool(
       };
     }
 
-    case "create_cart": {
-      const params = toolSchemas.create_cart.parse(toolInput);
-      const { result } = await createCartWorkflow(scope).run({
-        input: {
-          region_id: params.region_id,
-          currency_code: "usd",
-        },
-      });
-
-      return {
-        cart_id: result.id,
-        message: "Cart created successfully",
-      };
-    }
-
     case "list_cart_products": {
       const params = toolSchemas.list_cart_products.parse(toolInput);
       const cartModuleService = scope.resolve(Modules.CART);
@@ -263,7 +230,7 @@ export async function executeTool(
 
       console.log("Adding to cart:", params);
 
-      const { result } = await addToCartWorkflow(scope).run({
+      await addToCartWorkflow(scope).run({
         input: {
           cart_id: params.cartId,
           items: [
