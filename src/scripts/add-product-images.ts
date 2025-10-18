@@ -15,42 +15,42 @@ export default async function addProductImages({ container }: ExecArgs) {
   const allProducts = await productModuleService.listProducts();
 
   // Image mapping based on service type
-  // Using simple icons/symbols instead of long text for better visual appearance
+  // Using solid colors without text - product titles display below images
   const imageUrls: Record<string, string[]> = {
-    // Mobile Plans - Blue/Purple theme
+    // Mobile Plans - Blue/Purple theme (gradient shades)
     mobile: [
-      "https://placehold.co/600x800/4F46E5/ffffff/png?text=📱&font=roboto",
-      "https://placehold.co/600x800/6366F1/ffffff/png?text=5G&font=roboto",
-      "https://placehold.co/600x800/818CF8/ffffff/png?text=∞&font=roboto",
+      "https://placehold.co/600x800/4F46E5/4F46E5.png",
+      "https://placehold.co/600x800/6366F1/6366F1.png",
+      "https://placehold.co/600x800/818CF8/818CF8.png",
     ],
     // Internet Services - Green/Teal theme
     internet: [
-      "https://placehold.co/600x800/059669/ffffff/png?text=🌐&font=roboto",
-      "https://placehold.co/600x800/10B981/ffffff/png?text=⚡&font=roboto",
-      "https://placehold.co/600x800/14B8A6/ffffff/png?text=📡&font=roboto",
+      "https://placehold.co/600x800/059669/059669.png",
+      "https://placehold.co/600x800/10B981/10B981.png",
+      "https://placehold.co/600x800/14B8A6/14B8A6.png",
     ],
     // TV Services - Red/Orange theme
     tv: [
-      "https://placehold.co/600x800/DC2626/ffffff/png?text=📺&font=roboto",
-      "https://placehold.co/600x800/EF4444/ffffff/png?text=🎬&font=roboto",
-      "https://placehold.co/600x800/F97316/ffffff/png?text=4K&font=roboto",
+      "https://placehold.co/600x800/DC2626/DC2626.png",
+      "https://placehold.co/600x800/EF4444/EF4444.png",
+      "https://placehold.co/600x800/F97316/F97316.png",
     ],
     // Bundles - Purple/Pink theme
     bundle: [
-      "https://placehold.co/600x800/7C3AED/ffffff/png?text=📦&font=roboto",
-      "https://placehold.co/600x800/8B5CF6/ffffff/png?text=3X&font=roboto",
-      "https://placehold.co/600x800/A855F7/ffffff/png?text=💰&font=roboto",
+      "https://placehold.co/600x800/7C3AED/7C3AED.png",
+      "https://placehold.co/600x800/8B5CF6/8B5CF6.png",
+      "https://placehold.co/600x800/A855F7/A855F7.png",
     ],
     // Devices - Dark/Slate theme
     device: [
-      "https://placehold.co/600x800/1E293B/ffffff/png?text=📱&font=roboto",
-      "https://placehold.co/600x800/334155/ffffff/png?text=⚙️&font=roboto",
-      "https://placehold.co/600x800/475569/ffffff/png?text=🔌&font=roboto",
+      "https://placehold.co/600x800/1E293B/1E293B.png",
+      "https://placehold.co/600x800/334155/334155.png",
+      "https://placehold.co/600x800/475569/475569.png",
     ],
     // Add-ons - Yellow/Amber theme
     addon: [
-      "https://placehold.co/600x800/D97706/ffffff/png?text=✨&font=roboto",
-      "https://placehold.co/600x800/F59E0B/ffffff/png?text=⭐&font=roboto",
+      "https://placehold.co/600x800/D97706/D97706.png",
+      "https://placehold.co/600x800/F59E0B/F59E0B.png",
     ],
   };
 
@@ -113,15 +113,17 @@ export default async function addProductImages({ container }: ExecArgs) {
 ║                                                                 ║
 ║  Products Updated: ${updatedCount.toString().padEnd(47)}║
 ║                                                                 ║
-║  Image Types by Service:                                        ║
-║  • Mobile Plans: Blue/Purple theme                             ║
-║  • Internet Services: Green/Teal theme                         ║
-║  • TV Packages: Red/Orange theme                               ║
-║  • Bundles: Purple/Pink theme                                  ║
-║  • Devices: Dark/Slate theme                                   ║
-║  • Add-ons: Yellow/Amber theme                                 ║
+║  Image Style: Clean solid color backgrounds                     ║
 ║                                                                 ║
-║  Note: These are placeholder images from placehold.co          ║
+║  Color Themes by Service:                                       ║
+║  • Mobile Plans: Blue/Purple shades                            ║
+║  • Internet Services: Green/Teal shades                        ║
+║  • TV Packages: Red/Orange shades                              ║
+║  • Bundles: Purple/Pink shades                                 ║
+║  • Devices: Dark/Slate shades                                  ║
+║  • Add-ons: Yellow/Amber shades                                ║
+║                                                                 ║
+║  Note: Product titles display below images (no text overlay)   ║
 ║                                                                 ║
 ║  To add custom images:                                          ║
 ║  1. Upload images to your file storage                         ║
