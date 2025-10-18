@@ -15,6 +15,9 @@
   "scripts": {
     "build": "medusa build",
     "seed": "medusa exec ./src/scripts/seed.ts",
+    "seed:telco": "medusa exec ./src/scripts/seed-telco.ts",
+    "seed:telco-collections": "medusa exec ./src/scripts/seed-telco-collections.ts",
+    "add-product-images": "medusa exec ./src/scripts/add-product-images.ts",
     "start": "medusa start",
     "dev": "medusa develop",
     "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
