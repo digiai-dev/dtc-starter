@@ -34,6 +34,28 @@ Before seeding the database, ensure:
    - `.env` file exists with `DATABASE_URL` set
    - Backend server can be running or stopped (scripts work either way)
 
+5. **Storefront is configured for external images** (Required for product images)
+
+   The storefront Next.js configuration must allow images from `placehold.co`:
+
+   **File:** `/Users/mos/sources/medusa-ai/medusa-store/next.config.js`
+
+   ```javascript
+   images: {
+     remotePatterns: [
+       {
+         protocol: "https",
+         hostname: "placehold.co",
+       },
+       // ... other patterns
+     ],
+   }
+   ```
+
+   This configuration is already present in the medusa-store repository. If you're using a different storefront or custom setup, ensure you add this pattern to allow the placeholder images to load.
+
+   **Why this is needed:** Next.js requires explicit configuration for external image domains for security. Without this, product images from placehold.co will fail to load in the storefront even though they're correctly stored in the database.
+
 ## Seeding Process
 
 ### Step 1: Seed Telco Products
@@ -287,6 +309,8 @@ npm run seed:telco
 
 ### Images not showing in storefront
 
+**Cause:** Next.js requires explicit configuration to allow external images from `placehold.co`.
+
 **Solution:**
 
 1. Verify images are in database:
@@ -294,12 +318,22 @@ npm run seed:telco
    psql -d medusa-v2 -c "SELECT title, thumbnail FROM product LIMIT 3;"
    ```
 
-2. Check Next.js config allows placehold.co:
+2. **Verify Next.js config allows placehold.co** (see Prerequisites #5 above):
    ```bash
    grep -A 5 "placehold.co" /Users/mos/sources/medusa-ai/medusa-store/next.config.js
    ```
 
-3. Restart storefront:
+   Expected output should show:
+   ```javascript
+   {
+     protocol: "https",
+     hostname: "placehold.co",
+   }
+   ```
+
+   If missing, add it to the `images.remotePatterns` array in `next.config.js`.
+
+3. Restart storefront after config changes:
    ```bash
    cd /Users/mos/sources/medusa-ai/medusa-store
    # Stop with Ctrl+C, then:
