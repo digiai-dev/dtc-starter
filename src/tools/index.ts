@@ -187,6 +187,7 @@ export async function executeTool(
           title: p.title,
           description: p.description,
           thumbnail: p.thumbnail,
+          url: `/products/${p.handle}`,
           images: p.images?.map((img: any) => ({
             id: img.id,
             url: img.url,

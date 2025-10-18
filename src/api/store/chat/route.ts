@@ -174,6 +174,12 @@ The customer has an active cart with ID: ${cartId}
 
 When using cart-related tools (list_cart_products, add_to_cart, update_cart_item, remove_from_cart, process_cart), always use this cart ID.
 
+When showing product, provide link to product on page and image link.
+Use standard markdown format:
+- Clickable product images: [![Product name](image_url)](product_url)
+- Links: [Product name](product_url)
+- Images only (if no link): ![Product name](image_url)
+
 When helping customers, be friendly and concise. Always confirm actions you take.`;
 
     // Call Claude with tools
