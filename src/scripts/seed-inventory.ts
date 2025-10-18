@@ -37,6 +37,34 @@ export default async function seedInventory({ container }: ExecArgs) {
     logger.info(`Using existing stock location: ${defaultLocation.name}`);
   }
 
+  // Link stock location to sales channels (required for storefront to see inventory)
+  const remoteQuery = container.resolve("remoteQuery");
+  const salesChannels = await remoteQuery.query({
+    entryPoint: "sales_channel",
+    fields: ["id", "name"],
+  });
+
+  if (salesChannels && salesChannels.length > 0) {
+    for (const salesChannel of salesChannels) {
+      try {
+        await stockLocationModule.associateStockLocationsWithSalesChannels({
+          stock_location_id: defaultLocation.id,
+          sales_channel_id: salesChannel.id,
+        });
+        logger.info(
+          `  ✓ Linked "${defaultLocation.name}" to sales channel "${salesChannel.name}"`
+        );
+      } catch (error: any) {
+        // Link might already exist, which is fine
+        if (!error.message?.includes("already")) {
+          logger.warn(
+            `  ! Could not link to sales channel "${salesChannel.name}": ${error.message}`
+          );
+        }
+      }
+    }
+  }
+
   // Get all products with variants
   const allProducts = await productModuleService.listProducts();
 
