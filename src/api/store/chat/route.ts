@@ -1,7 +1,7 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { MedusaStoreRequest, MedusaResponse } from "@medusajs/framework/http";
 import Anthropic from "@anthropic-ai/sdk";
 import { toolDefinitions, executeTool } from "../../../tools";
-import { Modules } from "@medusajs/framework/utils";
+import { Modules, MedusaError } from "@medusajs/framework/utils";
 import { createCartWorkflow } from "@medusajs/medusa/core-flows";
 
 const anthropic = new Anthropic({
@@ -18,18 +18,24 @@ type ChatRequest = {
 };
 
 // Helper to get or create cart from session
-async function getOrCreateCart(req: MedusaRequest): Promise<string> {
+async function getOrCreateCart(req: MedusaStoreRequest): Promise<string> {
+  console.log("[Session Debug] Session ID:", req.session.id);
+  console.log("[Session Debug] Cart ID in session:", req.session.cartId);
+
   // Check if cart exists in session
   if (req.session.cartId) {
     // Verify cart still exists in database
     try {
       const cartModuleService = req.scope.resolve(Modules.CART);
       await cartModuleService.retrieveCart(req.session.cartId);
+      console.log("[Session Debug] Using existing cart:", req.session.cartId);
       return req.session.cartId;
     } catch (error) {
       // Cart no longer exists, create new one
-      console.log("Cart not found, creating new one");
+      console.log("[Session Debug] Cart not found in DB, creating new one");
     }
+  } else {
+    console.log("[Session Debug] No cart ID in session, creating new cart");
   }
 
   // Get the first region (default region)
@@ -52,13 +58,22 @@ async function getOrCreateCart(req: MedusaRequest): Promise<string> {
 
   // Store in session
   req.session.cartId = result.id;
+  console.log("[Session Debug] Created new cart and saved to session:", result.id);
 
   return result.id;
 }
 
 // GET endpoint to check session status
-export async function GET(req: MedusaRequest, res: MedusaResponse) {
+export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
   try {
+    // Validate publishable API key
+    if (!req.publishable_key_context?.sales_channel_ids?.length) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Publishable API key with associated sales channel is required"
+      );
+    }
+
     const cartId = await getOrCreateCart(req);
     const cartModuleService = req.scope.resolve(Modules.CART);
     const cart = await cartModuleService.retrieveCart(cartId, {
@@ -75,6 +90,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       cart_id: cartId,
       items_count: cart.items?.length || 0,
       conversation_messages: req.session.conversationHistory.length,
+      sales_channel_ids: req.publishable_key_context.sales_channel_ids,
     });
   } catch (error) {
     return res.status(500).json({
@@ -84,10 +100,18 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 }
 
 export async function POST(
-  req: MedusaRequest<ChatRequest>,
+  req: MedusaStoreRequest<ChatRequest>,
   res: MedusaResponse
 ) {
   try {
+    // Validate publishable API key
+    if (!req.publishable_key_context?.sales_channel_ids?.length) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Publishable API key with associated sales channel is required"
+      );
+    }
+
     const { message } = req.body;
 
     if (!message) {
@@ -116,13 +140,15 @@ export async function POST(
       },
     ];
 
-    // System prompt - inform Claude about the cart ID
+    // System prompt - inform Claude about the cart ID and sales channel
+    const salesChannelId = req.publishable_key_context.sales_channel_ids[0];
     const systemPrompt = `You are a helpful shopping assistant for an e-commerce store. You can help customers:
 - Browse and search for products
 - Manage their shopping cart (add, update, remove items)
 - Complete purchases
 
 The customer has an active cart with ID: ${cartId}
+The customer is shopping in sales channel: ${salesChannelId}
 
 When using cart-related tools (list_cart_products, add_to_cart, update_cart_item, remove_from_cart, process_cart), always use this cart ID.
 
@@ -254,8 +280,16 @@ When helping customers, be friendly and concise. Always confirm actions you take
 }
 
 // DELETE endpoint to clear conversation history
-export async function DELETE(req: MedusaRequest, res: MedusaResponse) {
+export async function DELETE(req: MedusaStoreRequest, res: MedusaResponse) {
   try {
+    // Validate publishable API key
+    if (!req.publishable_key_context?.sales_channel_ids?.length) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Publishable API key with associated sales channel is required"
+      );
+    }
+
     req.session.conversationHistory = [];
 
     return res.json({

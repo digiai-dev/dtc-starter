@@ -12,6 +12,14 @@ module.exports = defineConfig({
       jwtSecret: process.env.JWT_SECRET || "supersecret",
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
     },
+    sessionOptions: {
+      name: "connect.sid",
+      resave: false,
+      rolling: false,
+      saveUninitialized: false,
+      secret: process.env.COOKIE_SECRET || "supersecret",
+      ttl: 30 * 24 * 60 * 60 * 1000, // 30 days
+    },
   },
   // No plugins needed - AI chat is built directly into src/api/
 })
