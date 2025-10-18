@@ -14,4 +14,12 @@ module.exports = defineConfig({
     },
   },
   // No plugins needed - AI chat is built directly into src/api/
+  modules: [
+    {
+      resolve: "./modules/cpq-rules",
+    },
+    ...(process.env.ENABLE_SUBSCRIPTIONS === "true"
+      ? [{ resolve: "./modules/subscriptions" }]
+      : []),
+  ],
 })
