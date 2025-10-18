@@ -15,41 +15,42 @@ export default async function addProductImages({ container }: ExecArgs) {
   const allProducts = await productModuleService.listProducts();
 
   // Image mapping based on service type
+  // Using simple icons/symbols instead of long text for better visual appearance
   const imageUrls: Record<string, string[]> = {
     // Mobile Plans - Blue/Purple theme
     mobile: [
-      "https://placehold.co/800x600/4F46E5/ffffff/png?text=Mobile+Plan",
-      "https://placehold.co/800x600/6366F1/ffffff/png?text=5G+Network",
-      "https://placehold.co/800x600/818CF8/ffffff/png?text=Unlimited+Data",
+      "https://placehold.co/600x800/4F46E5/ffffff/png?text=📱&font=roboto",
+      "https://placehold.co/600x800/6366F1/ffffff/png?text=5G&font=roboto",
+      "https://placehold.co/600x800/818CF8/ffffff/png?text=∞&font=roboto",
     ],
     // Internet Services - Green/Teal theme
     internet: [
-      "https://placehold.co/800x600/059669/ffffff/png?text=High+Speed+Internet",
-      "https://placehold.co/800x600/10B981/ffffff/png?text=Fiber+Connection",
-      "https://placehold.co/800x600/14B8A6/ffffff/png?text=Broadband",
+      "https://placehold.co/600x800/059669/ffffff/png?text=🌐&font=roboto",
+      "https://placehold.co/600x800/10B981/ffffff/png?text=⚡&font=roboto",
+      "https://placehold.co/600x800/14B8A6/ffffff/png?text=📡&font=roboto",
     ],
     // TV Services - Red/Orange theme
     tv: [
-      "https://placehold.co/800x600/DC2626/ffffff/png?text=TV+Package",
-      "https://placehold.co/800x600/EF4444/ffffff/png?text=Entertainment",
-      "https://placehold.co/800x600/F97316/ffffff/png?text=Streaming",
+      "https://placehold.co/600x800/DC2626/ffffff/png?text=📺&font=roboto",
+      "https://placehold.co/600x800/EF4444/ffffff/png?text=🎬&font=roboto",
+      "https://placehold.co/600x800/F97316/ffffff/png?text=4K&font=roboto",
     ],
     // Bundles - Purple/Pink theme
     bundle: [
-      "https://placehold.co/800x600/7C3AED/ffffff/png?text=Bundle+Deal",
-      "https://placehold.co/800x600/8B5CF6/ffffff/png?text=Triple+Play",
-      "https://placehold.co/800x600/A855F7/ffffff/png?text=Save+More",
+      "https://placehold.co/600x800/7C3AED/ffffff/png?text=📦&font=roboto",
+      "https://placehold.co/600x800/8B5CF6/ffffff/png?text=3X&font=roboto",
+      "https://placehold.co/600x800/A855F7/ffffff/png?text=💰&font=roboto",
     ],
     // Devices - Dark/Slate theme
     device: [
-      "https://placehold.co/800x600/1E293B/ffffff/png?text=5G+Device",
-      "https://placehold.co/800x600/334155/ffffff/png?text=Smart+Phone",
-      "https://placehold.co/800x600/475569/ffffff/png?text=Equipment",
+      "https://placehold.co/600x800/1E293B/ffffff/png?text=📱&font=roboto",
+      "https://placehold.co/600x800/334155/ffffff/png?text=⚙️&font=roboto",
+      "https://placehold.co/600x800/475569/ffffff/png?text=🔌&font=roboto",
     ],
     // Add-ons - Yellow/Amber theme
     addon: [
-      "https://placehold.co/800x600/D97706/ffffff/png?text=Premium+Add-on",
-      "https://placehold.co/800x600/F59E0B/ffffff/png?text=Extra+Features",
+      "https://placehold.co/600x800/D97706/ffffff/png?text=✨&font=roboto",
+      "https://placehold.co/600x800/F59E0B/ffffff/png?text=⭐&font=roboto",
     ],
   };
 
@@ -81,15 +82,9 @@ export default async function addProductImages({ container }: ExecArgs) {
     // Get images for this service type
     const images = imageUrls[serviceType] || imageUrls.mobile;
 
-    // Add product-specific text to the first image
-    const productTitle = product.title.replace(/\s+/g, "+");
-    // Extract color code from URL (e.g., DC2626 from https://placehold.co/800x600/DC2626/ffffff/png?text=...)
-    const urlParts = images[0].split("/");
-    const colorCode = urlParts[4]; // Get the color code
-    const customImages = [
-      `https://placehold.co/800x600/${colorCode}/ffffff/png?text=${productTitle}`,
-      ...images.slice(1),
-    ];
+    // Use the predefined images with icons (no customization needed)
+    // Images already have appropriate icons and are sized for portrait display (600x800)
+    const customImages = [...images];
 
     try {
       await updateProductsWorkflow(container).run({

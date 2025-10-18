@@ -118,15 +118,48 @@ npm run add-product-images
 
 **Time:** ~20-30 seconds
 
+### Step 4: Seed Inventory
+
+This creates inventory items and stock levels for physical device products (smartphones, routers, hotspots, set-top boxes).
+
+```bash
+npm run seed:inventory
+```
+
+**What this creates:**
+- **Stock Location**: Default warehouse location (or uses existing one)
+- **Inventory Management**: Enabled for device products, disabled for service products
+- **Stock Levels** by device type:
+  - Premium Smartphones: 50 units
+  - Mobile Hotspots: 100 units
+  - Mesh Routers: 75 units
+  - Set-Top Boxes: 150 units
+
+**Expected output:**
+```
+✓ Using existing stock location: Main Warehouse
+✓ Found 4 device products that need inventory
+✓ Created inventory for variant: Black - 128GB (SKU: PHONE-5G-BLK-128)
+✓ Created inventory for variant: Silver - 256GB (SKU: PHONE-5G-SLV-256)
+... (device variants)
+✓ Configured: 5G Premium Unlimited (no inventory needed)
+... (service products)
+✓ Inventory Items Created: 8
+```
+
+**Time:** ~30-45 seconds
+
+**Note:** Service products (mobile plans, internet services, TV packages, bundles, add-ons) don't need inventory management as they are digital/virtual products. Only physical devices get inventory tracking.
+
 ## Complete Seeding (All Steps)
 
 To run all seeding steps at once:
 
 ```bash
-npm run seed:telco && npm run seed:telco-collections && npm run add-product-images
+npm run seed:telco && npm run seed:telco-collections && npm run add-product-images && npm run seed:inventory
 ```
 
-**Total time:** ~1-2 minutes
+**Total time:** ~2-3 minutes
 
 ## Verification
 
@@ -150,6 +183,18 @@ psql -d medusa-v2 -c "SELECT COUNT(*) as total_images FROM image WHERE product_i
 ```
 Expected: At least 60 images
 
+Check inventory count:
+```bash
+psql -d medusa-v2 -c "SELECT COUNT(*) as total_inventory FROM inventory_item;"
+```
+Expected: At least 8 inventory items (for device variants)
+
+Check stock levels:
+```bash
+psql -d medusa-v2 -c "SELECT il.stocked_quantity, ii.sku, ii.title FROM inventory_level il JOIN inventory_item ii ON il.inventory_item_id = ii.id LIMIT 5;"
+```
+Expected: Devices with stock quantities (50-150 units)
+
 ### 2. Verify in Admin Dashboard
 
 1. Start the backend (if not running):
@@ -164,6 +209,10 @@ Expected: At least 60 images
 4. Navigate to **Collections** → You should see all 26 collections
 
 5. Click any product → Check that images are visible in the Media section
+
+6. Navigate to **Inventory** → You should see inventory items for device products
+
+7. Click a device product → Check the "Inventory" tab to see stock levels by location
 
 ### 3. Verify in Storefront
 
@@ -278,6 +327,9 @@ npm run seed:telco
 - `product_collection` - 26 collections
 - `image` - 60+ images
 - `price` - 120+ prices (USD and EUR)
+- `inventory_item` - 8+ items (for device products)
+- `inventory_level` - 8+ stock levels
+- `stock_location` - 1 default warehouse
 
 ### Categories Hierarchy
 
