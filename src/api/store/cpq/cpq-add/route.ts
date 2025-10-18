@@ -11,7 +11,7 @@ export const POST = async (
   req: MedusaRequest,
   res: MedusaResponse
 ) => {
-  const { cart_id, configuration, subscription } = req.body
+  const { cart_id, configuration, subscription } = req.body as any
 
   if (!configuration) {
     return res.status(400).json({

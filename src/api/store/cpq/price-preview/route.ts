@@ -8,7 +8,7 @@ export const POST = async (
   req: MedusaRequest,
   res: MedusaResponse
 ) => {
-  const { configuration, currency, region, customer_id } = req.body
+  const { configuration, currency, region, customer_id } = req.body as any
 
   if (!configuration) {
     return res.status(400).json({

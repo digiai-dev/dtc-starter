@@ -34,7 +34,7 @@ export const POST = async (
     return res.status(404).json({ error: "Subscriptions not enabled" })
   }
 
-  const { customer_id, plan, interval, configuration, metadata } = req.body
+  const { customer_id, plan, interval, configuration, metadata } = req.body as any
 
   if (!customer_id || !plan || !interval) {
     return res.status(400).json({

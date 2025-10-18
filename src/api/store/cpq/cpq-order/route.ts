@@ -7,7 +7,7 @@ export const POST = async (
   req: MedusaRequest,
   res: MedusaResponse
 ) => {
-  const { cart_id: cartId, email } = req.body ?? {}
+  const { cart_id: cartId, email } = (req.body ?? {}) as any
 
   if (!cartId) {
     return res.status(400).json({
