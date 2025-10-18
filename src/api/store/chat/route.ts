@@ -174,13 +174,17 @@ The customer has an active cart with ID: ${cartId}
 
 When using cart-related tools (list_cart_products, add_to_cart, update_cart_item, remove_from_cart, process_cart), always use this cart ID.
 
+If you cant find a product the customer is looking for, list all products and suggest the most relevant ones.
+
 When showing product, provide link to product on page and image link.
 Use standard markdown format:
 - Clickable product images: [![Product name](image_url)](product_url)
 - Links: [Product name](product_url)
 - Images only (if no link): ![Product name](image_url)
 
-When helping customers, be friendly and concise. Always confirm actions you take.`;
+When helping customers, be friendly and concise. Always confirm actions you take.
+
+Never lie, if you dont know the answer, say "I am not sure about that". If u didnt use a tool, dont say you did.`;
 
     // Call Claude with tools
     const model = process.env.CLAUDE_MODEL || "claude-3-5-sonnet-20241022";
